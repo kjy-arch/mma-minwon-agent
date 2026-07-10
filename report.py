@@ -10,14 +10,14 @@ BASE_DIR = Path(__file__).parent
 def generate_html(results: list[dict]) -> str:
     approved = [r for r in results if r.get("status") == "approved"]
     revision = [r for r in results if r.get("status") == "revision_needed"]
-    skipped = [r for r in results if r.get("status") == "skip"]
+    skipped = [r for r in results if r.get("status") == "not_processable"]
     errors = [r for r in results if r.get("status") == "error"]
 
     def badge(status):
         colors = {
             "approved": ("#d1fae5", "#065f46", "✅ 승인"),
             "revision_needed": ("#fef3c7", "#92400e", "⚠ 수정필요"),
-            "skip": ("#e5e7eb", "#374151", "⏭ 처리불가"),
+            "not_processable": ("#e5e7eb", "#374151", "⏭ 처리불가"),
             "error": ("#fee2e2", "#991b1b", "❌ 오류"),
         }
         bg, text, label = colors.get(status, ("#e5e7eb", "#374151", status))
