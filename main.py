@@ -20,7 +20,6 @@ from openai import OpenAI
 
 from utils.excel_reader import load_minwon_data
 from agents.orchestrator import run as orchestrator_run
-from utils.pixel_reporter import get_reporter
 
 load_dotenv()
 BASE_DIR = Path(__file__).parent
@@ -74,10 +73,6 @@ def process_one(client, model, minwon, laws_db, responses_db) -> dict:
     print(f"{'='*60}")
     print("  오케스트레이터 실행 중...")
 
-    reporter = get_reporter()
-    session_id = f"mma-{minwon.id}"
-    reporter.session_start(session_id)
-
     result = orchestrator_run(
         client=client,
         model=model,
@@ -87,12 +82,7 @@ def process_one(client, model, minwon, laws_db, responses_db) -> dict:
         laws_db=laws_db,
         responses_db=responses_db,
         step_callback=step_printer,
-        pixel_reporter=reporter,
-        pixel_session_id=session_id,
     )
-
-    reporter.turn_end(session_id)
-    reporter.session_end(session_id)
 
     status = result.get("status", "error")
     total_steps = len(result.get("steps", []))

@@ -47,8 +47,6 @@ def run(
     laws_db: list[dict],
     responses_db: list[dict],
     step_callback=None,  # UI 실시간 업데이트용 콜백
-    pixel_reporter=None,  # PixelReporter 인스턴스 (optional)
-    pixel_session_id: str | None = None,  # pixel-agents 세션 ID
 ) -> dict:
     """
     단일 민원에 대해 오케스트레이터 agentic loop를 실행합니다.
@@ -106,31 +104,12 @@ def run(
             except json.JSONDecodeError:
                 args = {}
 
-            # pixel-agents: 서브에이전트 캐릭터 스폰
-            tool_id = None
-            if pixel_reporter and pixel_session_id:
-                tool_id = pixel_reporter.tool_start(
-                    pixel_session_id,
-                    tool_name,
-                    args=args,
-                    is_subagent=True,
-                )
-
             # 실제 실행
             result = execute(
                 tool_name, args,
                 client=client, model=model,
                 laws_db=laws_db, responses_db=responses_db,
             )
-
-            # pixel-agents: 서브에이전트 캐릭터 despawn
-            if pixel_reporter and pixel_session_id and tool_id:
-                pixel_reporter.tool_end(
-                    pixel_session_id,
-                    tool_id,
-                    tool_name=tool_name,
-                    is_subagent=True,
-                )
 
             step = {"tool": tool_name, "args": args, "result": result}
             steps.append(step)

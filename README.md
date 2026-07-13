@@ -12,6 +12,13 @@ OpenRouter LLM 기반 멀티에이전트 민원 처리 시스템.
 
 두 레이어는 동일한 데이터(`data/`)와 동일한 규칙(부처·유형 enum, 검색 방식, 재작성 최대 2회)을 공유한다.
 
+## 구성 목적
+
+1. **AI 에이전트 업무 처리 구조의 설계** — 민원 답변이라는 실제 행정 업무를 "입력(민원 접수) → 처리(분류·근거 수집·초안 작성) → 검증(4축 검수 + 교차 대조) → 출력(최종 답변 + 상태 판정)" 흐름으로 분해하고, 각 단계를 전문 에이전트에게 맡기는 구조를 설계한다.
+2. **검증 가능한 품질 게이트** — 답변 초안이 민원인에게 나가기 전에 반드시 독립 검수자를 통과하게 하고(🔴 발견 시 재작성 최대 2회), 인용 법령을 원본 DB와 대조해 근거 없는 답변을 차단한다.
+3. **패턴의 이식 검증** — [harness-100](https://github.com/revfactory/harness-100) 82번(report-generator)의 멀티에이전트 패턴(팀 + 교차검증 루프)이 전혀 다른 도메인(민원 처리)에 이식 가능한지를 실제 데이터로 검증한다.
+4. **규칙의 이중 구현** — 같은 업무 규칙을 Python 코드(LLM tool-calling)와 Claude Code 하네스(마크다운 명세) 두 방식으로 구현해, 업무 명세가 구현 기술과 분리될 수 있음을 보인다.
+
 ## 처리 흐름
 
 ```
@@ -54,7 +61,7 @@ OpenRouter LLM 기반 멀티에이전트 민원 처리 시스템.
 pip install -r requirements.txt
 ```
 
-의존성: `openai`(OpenRouter 호환 클라이언트), `openpyxl`(엑셀 읽기), `python-dotenv`, `requests`(pixel-agents 연동), `streamlit`(웹 UI).
+의존성: `openai`(OpenRouter 호환 클라이언트), `openpyxl`(엑셀 읽기), `python-dotenv`, `streamlit`(웹 UI).
 
 ### 2. 환경 변수 설정
 
@@ -69,7 +76,7 @@ MODEL_NAME=google/gemini-2.5-flash
 - `OPENROUTER_API_KEY`: [openrouter.ai](https://openrouter.ai) 에서 발급
 - `MODEL_NAME`: 원하는 모델로 교체 가능 (OpenAI 호환 tool-calling 지원 모델이면 동작)
 
-## 실행 방법 (진입점 4종)
+## 실행 방법 (진입점 3종)
 
 ### 1) CLI 배치 처리 — `main.py`
 
@@ -90,28 +97,7 @@ streamlit run app.py
 
 엑셀 업로드/선택 후 민원별 처리 과정을 카드 형태로 확인할 수 있다.
 
-### 3) 픽셀 오피스 웹 서버 — `mma_server.py`
-
-[pixel-agents](https://github.com/pixel-agents-hq/pixel-agents)와 연동해 에이전트 작업을 픽셀 캐릭터로 시각화한다. 없어도 민원 처리 자체는 정상 동작한다.
-
-```bash
-# (선택) pixel-agents 먼저 실행
-npx pixel-agents --port 3100
-
-# 민원 서버 실행
-python mma_server.py
-```
-
-브라우저에서 http://127.0.0.1:3200 접속.
-
-| 영역 | 설명 |
-|------|------|
-| 왼쪽 70% | 픽셀 오피스 (pixel-agents 연동 시) |
-| 오른쪽 | 민원 입력 + 처리 결과 |
-
-pixel-agents 세션 매핑: `mma-orchestrator`(총괄), `mma-classify`(분류), `mma-laws`(법령), `mma-past`(사례), `mma-write`(작성), `mma-review`(검수).
-
-### 4) HTML 리포트 — `report.py`
+### 3) HTML 리포트 — `report.py`
 
 ```bash
 python report.py    # results.json → report.html
@@ -205,7 +191,6 @@ Claude Code에서 이 저장소를 열고:
 mma-minwon-agent/
 ├── main.py                # CLI 배치 처리 (--id/--limit/--output)
 ├── app.py                 # Streamlit 웹 UI
-├── mma_server.py          # 픽셀 오피스 웹 서버 (포트 3200)
 ├── report.py              # results.json → report.html 변환
 ├── requirements.txt
 ├── .env                   # ← 직접 생성 필요 (API 키)
@@ -219,8 +204,7 @@ mma-minwon-agent/
 │   └── reviewer.py        # (레거시)
 ├── utils/
 │   ├── excel_reader.py    # minwon_data.xlsx 로더 (HTML 엔티티 디코딩)
-│   ├── models.py          # 데이터클래스 (MinwonInput 등)
-│   └── pixel_reporter.py  # pixel-agents 이벤트 연동 (미설치 시 무시)
+│   └── models.py          # 데이터클래스 (MinwonInput 등)
 ├── data/
 │   ├── minwon_data.xlsx           # 실제 민원 40건
 │   ├── mock_laws.json             # 모의 법령 DB
